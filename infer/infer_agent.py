@@ -3,24 +3,13 @@
 
 import argparse, json, os, sys
 from pathlib import Path
-
-for _v in (
-    "http_proxy",
-    "https_proxy",
-    "all_proxy",
-    "no_proxy",
-    "HTTP_PROXY",
-    "HTTPS_PROXY",
-    "ALL_PROXY",
-    "NO_PROXY",
-):
-    os.environ.pop(_v, None)
-os.environ["HF_HUB_OFFLINE"] = "1"
-ROOT = Path(__file__).resolve().parent.parent  # paper_agent 仓根（从任意 cwd 可跑）
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / "retrieval"))
-from fuse import fused_search  # noqa: E402
+from repo_root import repo_path
+from fuse import fused_search, index_problem
 
-ADAPTER = str(ROOT / "outputs/tmlr-qwen3-4b-p1v2/checkpoint-136")
+ADAPTER = repo_path("outputs/tmlr-qwen3-4b-p1v2/checkpoint-136")
 BASE = "Qwen/Qwen3-4B"
 
 
@@ -74,12 +63,18 @@ def main():
     ap.add_argument("--adapter", default=None)
     ap.add_argument("--no-model", action="store_true", help="纯检索冒烟, 不占显存")
     a = ap.parse_args()
-    print(
-        json.dumps(
-            run(a.prompt, adapter=a.adapter, no_model=a.no_model), ensure_ascii=False, indent=2
-        )
-    )
-
+    problems = index_problem()
+    if problems:
+        for item in problems:
+            print("FAIL: %s" % item, file=sys.stderr)
+        print("Refusing to emit a draft that looks like a finished retrieval.", file=sys.stderr)
+        return 2
+    for _v in ("http_proxy", "https_proxy", "all_proxy", "no_proxy",
+               "HTTP_PROXY", "HTTPS_PROXY", "ALL_PROXY", "NO_PROXY"):
+        os.environ.pop(_v, None)
+    os.environ["HF_HUB_OFFLINE"] = "1"
+    print(json.dumps(run(a.prompt, adapter=a.adapter, no_model=a.no_model), ensure_ascii=False, indent=2))
+    return 0
 
 if __name__ == "__main__":
-    main()
+    sys.exit(main())
