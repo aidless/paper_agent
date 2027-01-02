@@ -3,7 +3,7 @@
 # Historical original-machine venv (not shipped): /data1/paper_agent_venv
 # GPU train/infer only, after you choose a venv:
 #   pip install torch --index-url https://download.pytorch.org/whl/cu121
-transformers>=4.44
+transformers>=5.27.1
 peft>=0.21.2
 trl>=0.9; python_version < "3.11"
 trl>=1.17.1; python_version >= "3.11"
