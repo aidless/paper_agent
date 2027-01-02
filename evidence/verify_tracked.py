@@ -261,7 +261,21 @@ def main():
     tracked = check_tracked_and_manifest(failures)
     p1_eval = None
     reports = ROOT / "reports"
+    sys.path.insert(0, str(ROOT / "eval"))
+    from judge_p2 import judge
+
     for path in sorted(reports.glob("eval_3way*.json")):
+        # A verdict is a derived decision, not a model report. Replay its
+        # published criteria on the sibling report instead of expecting prose.
+        if path.name.endswith(".verdict.json"):
+            source = path.with_name(path.name.removesuffix(".verdict.json") + ".json")
+            if not source.is_file():
+                failures.append(f"missing input for {path.name}")
+            elif judge(json.loads(source.read_text(encoding="utf-8"))) != json.loads(
+                path.read_text(encoding="utf-8")
+            ):
+                failures.append(f"verdict differs from recomputation: {path.name}")
+            continue
         data = check_eval_json(path, failures)
         check_sibling_markdown(path, data, failures)
         if path.name == "eval_3way.json":

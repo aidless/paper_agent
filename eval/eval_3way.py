@@ -12,18 +12,22 @@ for _v in ("http_proxy", "https_proxy", "all_proxy", "no_proxy",
            "HTTP_PROXY", "HTTPS_PROXY", "ALL_PROXY", "NO_PROXY"):
     os.environ.pop(_v, None)
 os.environ["HF_HUB_OFFLINE"] = "1"
-from transformers import AutoTokenizer, AutoModelForCausalLM, BitsAndBytesConfig
+from transformers import AutoTokenizer, AutoModelForCausalLM
 from peft import PeftModel
 
-BASE = "Qwen/Qwen3-4B"
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from eval_config import resolve_base_model, resolve_n_gen, resolve_seed, use_4bit  # noqa: E402
+
+BASE = resolve_base_model(os.environ)
+LOAD_4BIT = use_4bit(os.environ)
 AD68 = sys.argv[1] if len(sys.argv) > 1 else repo_path("outputs/tmlr-qwen3-4b-p1/checkpoint-68")
 AD270 = sys.argv[2] if len(sys.argv) > 2 else repo_path("outputs/tmlr-qwen3-4b-p1")
 VAL = sys.argv[3] if len(sys.argv) > 3 else repo_path("data/sft_p0_val.jsonl")
 OUT_JSON = sys.argv[4] if len(sys.argv) > 4 else repo_path("reports/eval_3way.json")
 OUT_MD = OUT_JSON[:-5] + ".md" if OUT_JSON.endswith(".json") else OUT_JSON + ".md"
 N_NLL = 60
-N_GEN = 8
-SEED = 42
+N_GEN = resolve_n_gen(os.environ)
+SEED = resolve_seed(os.environ)
 
 tok = AutoTokenizer.from_pretrained(BASE, trust_remote_code=True)
 if tok.pad_token is None:
@@ -35,7 +39,9 @@ perm = torch.randperm(len(val), generator=rng).tolist()
 nll_set = [val[i] for i in perm[:N_NLL]]
 gen_set = [val[i] for i in perm[N_NLL:N_NLL + N_GEN]]
 
-bnb = BitsAndBytesConfig(load_in_4bit=True, bnb_4bit_quant_type="nf4",
+if LOAD_4BIT:
+    from transformers import BitsAndBytesConfig
+    bnb = BitsAndBytesConfig(load_in_4bit=True, bnb_4bit_quant_type="nf4",
                          bnb_4bit_use_double_quant=True, bnb_4bit_compute_dtype=torch.float16)
 
 def build_inputs(msgs):
@@ -51,9 +57,11 @@ def build_inputs(msgs):
     return ids, labels
 
 def load_model(kind):
+    load_kw = ({"quantization_config": bnb} if LOAD_4BIT
+               else {"torch_dtype": torch.bfloat16})
     m = AutoModelForCausalLM.from_pretrained(
-        BASE, quantization_config=bnb, device_map="auto",
-        trust_remote_code=True, attn_implementation="eager")
+        BASE, device_map="auto", trust_remote_code=True,
+        attn_implementation="eager", **load_kw)
     if kind == "ckpt68":
         m = PeftModel.from_pretrained(m, AD68)
     elif kind == "ckpt270":
@@ -138,7 +146,7 @@ md = ("# P1三方对比评估\n\nNLL样本=%d(同一子集同一mask), 生成样
       "|---|---|---|---|---|---|---|---|\n" % (N_NLL, N_GEN))
 for name, r in (("base", b), (ADKEY68, c68), (ADKEY270, c270)):
     g = r["gen"]
-    md += "| %s | %.4f | %.2f | %.2f | %.2f | %.4f | %d | %d |\n" % (
+    md += "| %s | %.4f | %.2f | %.2f | %.4f | %.4f | %d | %d |\n" % (
         name, r["val_nll_%d" % N_NLL], g["tag"], g.get("stage", -1), g["evd"], g["d2"], g["loop"], g["len"])
 md += ("\n判读: NLL越低拟合验证分布越好; 若ckpt-270的NLL高于ckpt-68, 则过拟合成立, "
        "以ckpt-68为P1交付物并做早停重训。\n")

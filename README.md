@@ -1,6 +1,9 @@
 # paper_agent
 
-[![CI](https://github.com/aidless/paper_agent/actions/workflows/static-checks.yml/badge.svg)](https://github.com/aidless/paper_agent/actions/workflows/static-checks.yml)
+这是一个把「文献检索 → 论文草稿 → 评测」串成一条线的科研 agent 训练与评测管线。
+核心资产是一个 Qwen3-4B 的 4bit NF4 + LoRA adapter，用于在论文写作任务上做
+指令微调（SFT），并对检索到的事实做证据绑定。项目**当前定档为技术报告**，
+不宣称 TMLR 级可用（见 `DELIVERY.md` / `DECISION_20261008.md` 的诚实自声明）。
 
 STATUS: WORK-IN-PROGRESS — not A yet.
 
@@ -48,3 +51,5 @@ Training entry points are `train/train_agent.py` and `train/train_dpo.py`. Rebui
 2. Checkpoints and both FAISS corpora are outside the clone. Train, infer, and retrieval were not re-run here.
 3. `reports/eval_3way_v2.json` records a later val NLL 0.3879. That number does not reverse the P1 FAIL. It is not recomputed from logits either.
 4. Dated corpus counts disagree across files. They are listed in `FAILURE_MODES.md` and were not re-counted.
+
+[Earlier technical notes and dated results](https://github.com/aidless/paper_agent/blob/9049786a943e15c4e60ef5144028f36fca739065/README.md)
