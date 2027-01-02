@@ -4,11 +4,11 @@
 # GPU train/infer only, after you choose a venv:
 #   pip install torch --index-url https://download.pytorch.org/whl/cu121
 transformers>=4.44
-peft>=0.21.2
+peft>=0.22.0
 trl>=0.9; python_version < "3.11"
-trl>=1.17.1; python_version >= "3.11"
-bitsandbytes>=0.43
-accelerate>=0.33
+trl>=1.21.0; python_version >= "3.11"
+bitsandbytes>=0.51.0
+accelerate>=1.16.0
 datasets>=5.1.0
 # PyArrow 26 and 27 require NumPy 2 at import time. This stack uses NumPy 1.x.
 pyarrow==24.0.0
