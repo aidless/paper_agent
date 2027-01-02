@@ -5,7 +5,8 @@
 #   pip install torch --index-url https://download.pytorch.org/whl/cu121
 transformers>=4.44
 peft>=0.21.2
-trl>=0.9
+trl>=0.9; python_version < "3.11"
+trl>=1.17.1; python_version >= "3.11"
 bitsandbytes>=0.43
 accelerate>=0.33
 datasets>=5.1.0
