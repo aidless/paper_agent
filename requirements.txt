@@ -8,7 +8,9 @@ peft>=0.12
 trl>=0.9
 bitsandbytes>=0.43
 accelerate>=0.33
-datasets>=2.20
+datasets>=5.1.0
+# PyArrow 26 and 27 require NumPy 2 at import time. This stack uses NumPy 1.x.
+pyarrow==24.0.0
 sentence-transformers>=3.0
 faiss-cpu>=1.15.1
 arxiv>=2.1
